@@ -56,7 +56,7 @@ uvicorn api.main:app --reload
 The API is then available at <http://127.0.0.1:8000>, with interactive docs at
 `/docs`.
 
-## Run with Docker
+## Run with Docker (Not yet implemented)
 
 ```bash
 cp .env.example .env        # optional; defaults work without it
