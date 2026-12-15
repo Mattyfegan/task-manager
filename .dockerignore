@@ -1,0 +1,22 @@
+.git
+.github
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+api/venv/
+
+# Local config / data
+.env
+.env.*
+tasks.json
+
+# Docs
+README.md

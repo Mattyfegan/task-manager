@@ -1,9 +1,9 @@
 import json
-import os
 from pathlib import Path
 
 
 def validate_json(data):
+    """Check that a decoded JSON payload looks like a list of task dicts."""
     schema = {
         "id": int,
         "title": str,
@@ -48,35 +48,51 @@ def validate_json(data):
     return True, data
 
 
-class FileTaskRepository:
-    def __init__(self, filename="tasks.json"):
-        self.path = Path(filename).with_suffix(".json")
+def _json_path(filename):
+    return Path(filename).with_suffix(".json")
 
-    @staticmethod
-    def validate(data):
-        return validate_json(data)
 
-    def load(self):
-        if not self.path.exists():
-            return f"A file called {self.path} could not be found", None
+def read_json(filename):
+    """Read task data from a JSON file.
 
-        try:
-            with self.path.open("r", encoding="utf-8") as file:
-                data = json.load(file)
-        except json.JSONDecodeError as e:
-            return f"{self.path} is not valid JSON: {e}", None
-        except OSError as e:
-            return f"Unable to read file: {e}", None
+    Returns ``(message, tasks)``. ``tasks`` is ``None`` whenever the file is
+    missing, is not valid JSON, or does not contain valid task data, so callers
+    can check a single condition. Reading does not touch the database - pass the
+    result to ``TaskService.import_tasks`` (or write your own import) to persist
+    it.
+    """
+    path = _json_path(filename)
 
-        is_valid, json_data = validate_json(data)
-        if is_valid:
-            return f"tasks from {self.path} has been successfully loaded", json_data
-        return f"{self.path} does not include valid data", None
+    if not path.exists():
+        return f"A file called {path} could not be found", None
 
-    def save(self, tasks):
-        try:
-            with self.path.open("w", encoding="utf-8") as file:
-                json.dump(tasks, file, indent=4)
-            return f"Tasks have been saved into {self.path}"
-        except OSError as e:
-            return f"Unable to save file: {e}"
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+    except json.JSONDecodeError as e:
+        return f"{path} is not valid JSON: {e}", None
+    except OSError as e:
+        return f"Unable to read file: {e}", None
+
+    is_valid, tasks = validate_json(data)
+    if not is_valid:
+        return f"{path} does not include valid data", None
+
+    return f"{path} contains {len(tasks)} valid tasks", tasks
+
+
+def export_tasks(tasks, filename="tasks_export.json"):
+    """Write the given tasks to a JSON file.
+
+    SQLite is the source of truth; this is a one-way export for sharing or
+    backup.
+    """
+    path = _json_path(filename)
+
+    try:
+        with path.open("w", encoding="utf-8") as file:
+            json.dump(tasks, file, indent=4)
+    except OSError as e:
+        return f"Unable to export to {path}: {e}"
+
+    return f"Exported {len(tasks)} tasks to {path}"

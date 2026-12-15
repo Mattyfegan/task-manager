@@ -1,0 +1,21 @@
+# Local dev stack: the FastAPI app, backed by SQLite.
+# Usage: docker compose up -d   /   docker compose down
+# Values fall back to sensible defaults; copy .env.example to .env to override.
+#
+# There is no database service here on purpose: the app uses SQLite, and the
+# bind mount below puts task_manager.db on your host so data survives restarts.
+# A Postgres service can be added back if the app is ever migrated to it.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      # Same path the bind mount below exposes, so the file is /app/task_manager.db.
+      TASK_DB_PATH: /app/task_manager.db
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./:/app
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload

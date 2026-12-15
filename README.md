@@ -6,13 +6,16 @@ A small command-line task manager built in Python for learning backend fundament
 
 ```
 task_manager.py      # CLI entry point
-task_service.py     # Task business logic (TaskService)
-file_repository.py  # JSON storage (FileTaskRepository)
-tests/              # pytest test suite (CLI + service layer)
-api/                # HTTP API layer (FastAPI)
-api/tests/          # pytest test suite (API layer)
-db/                 # (planned) database layer
+task_service.py      # Task business rules (TaskService)
+file_repository.py   # Optional JSON export
+tests/               # pytest test suite (CLI + service layer)
+api/                 # HTTP API layer (FastAPI)
+api/tests/           # pytest test suite (API layer)
+db/                  # Database layer (SQLite): schema, connection, queries
 ```
+
+Tasks live in `task_manager.db` (SQLite, ignored by git). `db/init.sql` holds the
+schema and creates the file on first use.
 
 ## Setup
 
@@ -33,7 +36,9 @@ pip install -r requirements-dev.txt
 python task_manager.py
 ```
 
-Tasks are saved to `tasks.json` in the working directory (ignored by git).
+Tasks are stored in `task_manager.db`. Menu option 5 exports them to
+`tasks_export.json`, and option 6 imports a JSON file back into the database
+(tasks whose id already exists are skipped, never overwritten).
 
 ### Run the API
 
@@ -51,6 +56,18 @@ uvicorn api.main:app --reload
 The API is then available at <http://127.0.0.1:8000>, with interactive docs at
 `/docs`.
 
+## Run with Docker
+
+```bash
+cp .env.example .env        # optional; defaults work without it
+docker compose up -d
+docker compose down         # the bind mount keeps task_manager.db on the host
+```
+
+API on <http://127.0.0.1:8000>. The app keeps its data in SQLite, and the bind
+mount puts `task_manager.db` on your host so it survives container restarts.
+There is no Postgres service — the `db/` package is SQLite.
+
 ## Tests
 
 ```bash
@@ -63,11 +80,11 @@ pytest
 ```
 
 The API suite uses `fastapi.testclient.TestClient`, so no server needs to be
-running. Tests run against the app's in-memory task store, which is reset
-between tests to keep them order-independent.
+running. Each test runs against its own temporary SQLite file, so your real
+`task_manager.db` is never touched.
 
 ## Roadmap
 
 - Add pytest coverage for helpers
 - Add a proper HTTP API
-- Add a database backend
+- Swap SQLite for PostgreSQL when concurrency needs it

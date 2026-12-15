@@ -1,7 +1,9 @@
+from db import database
+from file_repository import export_tasks
 from task_service import TaskService
-from file_repository import FileTaskRepository
 
-TASKS_FILE = "tasks.json"
+EXPORT_FILE = "tasks_export.json"
+
 
 def print_tasks(tasks):
     if len(tasks) == 0:
@@ -17,14 +19,8 @@ def print_tasks(tasks):
 
 
 def main():
-    repository = FileTaskRepository(TASKS_FILE)
-    init_response, task_list = repository.load()
-    print(f"{init_response} \n")
-
-    if task_list is not None:
-        service = TaskService(task_list)
-    else:
-        service = TaskService()
+    database.init_db()
+    service = TaskService()
 
     while True:
         print("\n")
@@ -36,8 +32,8 @@ def main():
         print("2. Delete task(s)")
         print("3. List Tasks")
         print("4. Complete Task")
-        print("5. Load Saved Tasks")
-        print("6. Save to File")
+        print("5. Export tasks to JSON")
+        print("6. Import tasks from JSON")
         print("7. Exit \n")
 
         menu_input = input("Select an option: ").strip()
@@ -45,7 +41,7 @@ def main():
         match menu_input:
             case "1":
                 task_title = input("Input task title: ")
-                print(service.add_task(task_title))
+                print(service.add_task(task_title)[1])
 
             case "2":
                 option = input("Delete all tasks? (y/n): ")
@@ -53,41 +49,33 @@ def main():
                     task_id = input("Input task id for deletion: ")
                     try:
                         task_id = int(task_id)
-                        print(service.delete_task(task_id))
+                        print(service.delete_task(task_id)[1])
                     except ValueError:
                         print("Invalid id")
                 elif option == "y":
-                    print(service.delete_task(delete_all=True))
+                    print(service.delete_task(delete_all=True)[1])
                 else:
                     print("Invalid Response!")
 
             case "3":
-                print_tasks(service.tasks)
+                print_tasks(service.list_tasks())
 
             case "4":
                 task_id = input("Enter task id: ")
                 try:
                     task_id = int(task_id)
-                    print(service.complete_task(task_id))
+                    print(service.complete_task(task_id)[1])
                 except ValueError:
                     print("Invalid id")
 
             case "5":
-                option = input("This will delete unsaved changes (y/n): ").strip().lower()
-                if option == "y":
-                    response, task_list = repository.load()
-                    print(response)
-                    if task_list is not None:
-                        service = TaskService(task_list)
-                        print_tasks(service.tasks)
-                else:
-                    print("Invalid Response!")
+                print(export_tasks(service.list_tasks(), EXPORT_FILE))
 
             case "6":
-                print(repository.save(service.tasks))
+                filename = input("JSON file to import: ")
+                print(service.import_tasks(filename)[1])
 
             case "7":
-                print(repository.save(service.tasks))
                 print("Goodbye!")
                 break
 
@@ -95,4 +83,5 @@ def main():
                 print("Invalid input")
 
 
-main()
+if __name__ == "__main__":
+    main()

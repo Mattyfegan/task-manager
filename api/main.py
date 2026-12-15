@@ -2,26 +2,36 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from db import database
 from task_service import TaskService
 
 
+# Creates the SQLite schema if the database file is new or empty.
+database.init_db()
+tasks = TaskService()
+
+# Service statuses mapped onto HTTP status codes.
+STATUS_CODES = {
+    "invalid": 400,
+    "not_found": 404,
+    "conflict": 409,
+}
+
+
 class TaskCreate(BaseModel):
-    title: str = Field(min_length = 1, max_length = 100)
+    # Title rules (blank, >100 chars) live in TaskService so the API and the
+    # CLI enforce exactly the same ones.
+    title: str
 
 app = FastAPI()
-
-tasks = TaskService([
-    {"id": 1, "title": "Learn FastAPI", "completed": False},
-    {"id": 2, "title": "Understand HTTP", "completed": True}
-])
-# find_task, add_task, delete_task, complete_task
 
 @app.get("/health")
 def health_check():
@@ -29,7 +39,15 @@ def health_check():
 
 @app.get("/tasks")
 def get_tasks():
-    return tasks.tasks
+    return tasks.list_tasks()
+
+@app.get("/tasks/export")
+def export_tasks_endpoint():
+    # Declared before /tasks/{task_id} so the literal path wins.
+    return JSONResponse(
+        content = tasks.list_tasks(),
+        headers = {"Content-Disposition": 'attachment; filename="tasks_export.json"'}
+    )
 
 @app.get("/tasks/{task_id}")
 def get_task(task_id: int):
@@ -45,23 +63,23 @@ def get_task(task_id: int):
 
 @app.post("/tasks", status_code=201)
 def add_task(task : TaskCreate):
-    success, result = tasks.add_task(task.title)
+    status, result = tasks.add_task(task.title)
 
-    if not success:
+    if status != "ok":
         raise HTTPException(
-            status_code = 400,
+            status_code = STATUS_CODES[status],
             detail = result
         )
 
-    return {"message": f"task {result["title"]} has been added"}
+    return {"message": result}
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id: int):
-    success, result = tasks.delete_task(task_id)
+    status, result = tasks.delete_task(task_id)
 
-    if not success:
+    if status != "ok":
         raise HTTPException(
-            status_code = 404,
+            status_code = STATUS_CODES[status],
             detail = result
         )
 
@@ -69,16 +87,16 @@ def delete_task(task_id: int):
 
 @app.delete("/tasks")
 def delete_all_tasks():
-    return {"message" : tasks.delete_task(None, True)}
+    return {"message" : tasks.delete_task(delete_all=True)[1]}
 
 
 @app.patch("/tasks/{task_id}")
 def complete_task(task_id: int):
-    success, result = tasks.complete_task(task_id)
+    status, result = tasks.complete_task(task_id)
 
-    if not success:
+    if status != "ok":
         raise HTTPException(
-            status_code = 404,
+            status_code = STATUS_CODES[status],
             detail = result
         )
 

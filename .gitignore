@@ -17,6 +17,7 @@ env/
 # Environment / secrets
 .env
 .env.*
+!.env.example
 
 # Tooling
 .pytest_cache/
@@ -27,6 +28,8 @@ htmlcov/
 
 # Runtime data
 tasks.json
+tasks_export.json
+*.db
 
 # OS / editors
 .DS_Store
