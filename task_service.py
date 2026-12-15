@@ -3,14 +3,6 @@ from file_repository import read_json
 
 
 class TaskService:
-    """Task business rules. Persistence lives in db/database.py.
-
-    Every method returns a ``(status, payload)`` pair. ``status`` is one of
-    ``"ok"``, ``"invalid"``, ``"not_found"`` or ``"conflict"``; ``payload`` is
-    either a message or, for reads, the task itself. Keeping status separate
-    from the message lets the API pick an HTTP code without guessing.
-    """
-
     @staticmethod
     def _to_task(row):
         task_id, title, _description, completed = row

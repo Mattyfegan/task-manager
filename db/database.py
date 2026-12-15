@@ -24,7 +24,7 @@ def get_connection():
 
 
 def init_db(schema_path=SCHEMA_PATH):
-    """Create the schema if it is missing. Safe to call on every startup."""
+    # Create the schema if it is missing. Safe to call on every startup.
     sql_script = Path(schema_path).read_text(encoding="utf-8")
     with get_connection() as connection:
         connection.executescript(sql_script)
@@ -60,11 +60,6 @@ def create_task(title, description=None, completed=0):
 
 
 def import_task(task):
-    """Insert a task dict while keeping its original id.
-
-    Returns ``False`` when that id is already taken, so an import never
-    overwrites an existing task. Callers decide what to do about the skip.
-    """
     with get_connection() as connection:
         cursor = connection.cursor()
         cursor.execute(
